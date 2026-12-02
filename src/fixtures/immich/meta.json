@@ -1,0 +1,15 @@
+{
+  "capturedAt": "2026-12-02T15:38:20.879Z",
+  "today": "2026-12-02",
+  "album": "245c6ced-db39-4e0b-83fc-5f66ede29201",
+  "ids": {
+    "demo-0": "f14b3e6f-1adf-46e2-9952-35385b528b8a",
+    "demo-1": "fa5fa1b2-9997-4d6d-b58c-7a99f5af843a",
+    "demo-2": "bb52cd91-17f6-4b6d-aab5-4643d248618c",
+    "demo-3": "f42bae70-b129-4564-83be-05d4d345f270",
+    "demo-4": "5a481e34-de87-4572-b231-64a01fd74528",
+    "demo-5": "77deb8c0-fa0c-4728-9b50-6ec44019b44e",
+    "demo-6": "fede01fb-8760-444f-a817-f5c6923e09e7"
+  },
+  "server": "Immich 3.4.2"
+}

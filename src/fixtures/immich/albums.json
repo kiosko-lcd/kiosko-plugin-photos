@@ -1,0 +1,31 @@
+[
+  {
+    "albumName": "Verano",
+    "description": "",
+    "albumThumbnailAssetId": "f14b3e6f-1adf-46e2-9952-35385b528b8a",
+    "createdAt": "2026-12-02T15:38:23.327Z",
+    "updatedAt": "2026-12-02T15:38:23.327Z",
+    "id": "245c6ced-db39-4e0b-83fc-5f66ede29201",
+    "albumUsers": [
+      {
+        "user": {
+          "id": "24ab4e98-41ab-4754-8790-98beb06afe4c",
+          "email": "admin@kiosko.test",
+          "name": "Kiosko",
+          "profileImagePath": "",
+          "avatarColor": "green",
+          "profileChangedAt": "2026-12-02T15:38:20.623221+00:00"
+        },
+        "role": "owner"
+      }
+    ],
+    "shared": false,
+    "hasSharedLink": false,
+    "startDate": "2022-07-05T00:00:00.000Z",
+    "endDate": "2024-08-28T00:00:00.000Z",
+    "assetCount": 3,
+    "isActivityEnabled": true,
+    "order": "desc",
+    "lastModifiedAssetTimestamp": "2026-12-02T15:38:23.355Z"
+  }
+]
