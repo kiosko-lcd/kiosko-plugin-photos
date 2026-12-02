@@ -101,9 +101,10 @@ test('restart: an Immich client is rebuilt from the last read’s options as soo
     const lib = (await library.read!({ ...base(), options: validate(library.options!, { provider: 'immich', immichUrl: 'http://immich.lan:2283', immichKey: 'the-key', immichPhotos: 'favourites' }).value, signal: new AbortController().signal, intervalMs: 600_000, timeoutMs: 90_000 } as never)) as LibraryData;
     assert.equal(lib.photos.length, 2);
     assert.ok(!JSON.stringify(lib).includes('the-key'), 'the key is not in the data');
-    // The options left for another process: readable by this user only.
+    // The options left for another process: readable by this user only (POSIX modes; on Windows
+    // the user's profile folder's own permissions do that, and the mode reads 0o666 whatever it was).
     const file = join(dirs.dataDir, 'immich', `${lib.client}.json`);
-    assert.equal(statSync(file).mode & 0o777, 0o600);
+    if (process.platform !== 'win32') assert.equal(statSync(file).mode & 0o777, 0o600);
 
     // A process that has just started: no client, no pictures, no read of the source yet.
     forgetClients();
