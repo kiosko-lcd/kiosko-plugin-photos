@@ -21,18 +21,38 @@ import { L } from './i18n.ts';
 import { LOADING, NO_MEMORIES, NO_PHOTOS, ON_THIS_DAY, UNCONFIGURED, UNCONFIGURED_HOW, WAITING } from './labels.ts';
 import { arrange, cellsFor, type Cell, type Fit } from './layout.ts';
 import { localDay, pickFor, sameShape, slotOf, slotStart, type OnThisDay } from './pick.ts';
-import { describe, loadPicture, neededPx, type Picture } from './picture.ts';
+import { FLAT_LOOK } from './look.ts';
+import { describe, ensurePicture, loadPicture, neededPx, pictureKey, readyPicture, type Picture } from './picture.ts';
 import { demoCanvas } from './demo.ts';
 import { SOURCE, type LibraryData } from './source.ts';
 import type { Photo } from './types.ts';
 
-/** What the widget's `fetch` brings: this slot's pictures, and the ones before (for the crossfade). */
+/**
+ * One photo to show: the photo itself (what its caption says) and the key of
+ * its picture at the size wanted, together. Plain data, no pixels: data
+ * travels between processes (an isolated plugin's, a screen's own thread),
+ * and a picture inside it would be matched up again over there by a number
+ * of its own (see Kiosko's threads/clone.ts), which a process that has just
+ * started doesn't share: after a restart, a photo was painted with another
+ * one's picture, or none. Here, whoever paints finds the picture by its key,
+ * or decodes it (picture.ts), and the caption always comes with it.
+ */
+export interface Shot {
+  key: string;
+  photo: Photo;
+  /** The long edge it is decoded at. */
+  px: number;
+  /** Its background colour, for the moment it is being decoded. */
+  bg: string;
+}
+
+/** What the widget's `fetch` brings: this slot's photos, and the ones before (for the crossfade). */
 export interface FrameData {
   slot: number;
   /** The deck it was dealt from (library and options): a crossfade only within the same one. */
   deck: string;
-  pics: Picture[];
-  prev: Picture[] | null;
+  shots: Shot[];
+  prev: Shot[] | null;
   memory: boolean;
 }
 
@@ -76,7 +96,7 @@ export function photosFor(lib: LibraryData, o: FrameOptions, slot: number, now: 
 const pxFor = (p: Photo, w: number, h: number, n: number) => neededPx(p.w, p.h, w / (w >= h ? n : 1), h / (w >= h ? 1 : n));
 
 /** What was shown last for a deck and size: the crossfade comes from it. */
-const lastShown = new Map<string, { slot: number; pics: Picture[] }>();
+const lastShown = new Map<string, { slot: number; shots: Shot[] }>();
 
 // ---------- Painting ----------
 
@@ -108,11 +128,11 @@ function paintBlur(g: Graphics, pic: Picture, box: Box): void {
 /** Light ink over the shade at the bottom of a photo. */
 const INK = '244,241,234';
 
-function paintCaption(g: Graphics, ctx: Ctx, pic: Picture, cell: Cell, memory: boolean, emphasis: boolean): void {
+function paintCaption(g: Graphics, ctx: Ctx, photo: Photo, cell: Cell, memory: boolean, emphasis: boolean): void {
   const { kit, theme } = ctx;
   const b = cell.box;
   if (b.w < 130 || b.h < 46) return;
-  const cap = captionOf(pic.photo, ctx, ctx.options);
+  const cap = captionOf(photo, ctx, ctx.options);
   const lines = captionLines(cap);
   const kicker = memory && b.h >= 110 ? ctx.t(ON_THIS_DAY) : null;
   if (!lines.length && !kicker) return;
@@ -137,24 +157,47 @@ function paintCaption(g: Graphics, ctx: Ctx, pic: Picture, cell: Cell, memory: b
   if (kicker) kit.drawTracked(g, kit.truncate(g, kicker, b.w - pad * 2, { size: kh, family: theme.fonts.sansBold, smallCaps: true, tracking: 1.2 }), b.x + pad, y - kh * 0.1, { size: kh, family: theme.fonts.sansBold, color: `rgba(${INK},0.78)`, smallCaps: true, tracking: 1.2 });
 }
 
-/** Pictures in a box: the cells, each photo (blurred behind when it doesn't fill), and their captions. */
-export function paintPictures(g: Graphics, ctx: Ctx, pics: Picture[], memory: boolean, o: { emphasis?: boolean } = {}): void {
+/** A photo to paint: its picture when this process has it decoded, else its background colour meanwhile. */
+export interface Item {
+  photo: Photo;
+  pic?: Picture | undefined;
+  bg: string;
+}
+
+/** Photos in a box: the cells, each photo (blurred behind when it doesn't fill), and their captions. */
+export function paintItems(g: Graphics, ctx: Ctx, items: Item[], memory: boolean, o: { emphasis?: boolean } = {}): void {
   const { box } = ctx;
-  const cells = arrange(box, pics, { fit: ctx.options.fit, several: ctx.options.layout !== 'one' });
-  g.fillStyle = pics[0]?.look.bg ?? '#000';
+  // A picture not decoded yet takes the place its photo's shape says.
+  const shapes = items.map((it) => it.pic ?? { w: it.photo.w > 0 ? it.photo.w : 3, h: it.photo.h > 0 ? it.photo.h : 2, look: FLAT_LOOK });
+  const cells = arrange(box, shapes, { fit: ctx.options.fit, several: ctx.options.layout !== 'one' });
+  g.fillStyle = items[0]?.pic?.look.bg ?? items[0]?.bg ?? '#000';
   g.fillRect(box.x, box.y, box.w, box.h);
   cells.forEach((cell, k) => {
-    const pic = pics[k]!;
+    const it = items[k]!;
     g.save();
     g.beginPath();
     g.rect(cell.box.x, cell.box.y, cell.box.w, cell.box.h);
     g.clip();
-    if (cell.mode === 'whole') paintBlur(g, pic, cell.box);
-    g.imageSmoothingEnabled = true;
-    g.imageSmoothingQuality = 'high';
-    g.drawImage(pic.img, cell.src.x, cell.src.y, cell.src.w, cell.src.h, cell.dst.x, cell.dst.y, cell.dst.w, cell.dst.h);
-    paintCaption(g, ctx, pic, cell, memory && k === 0, !!o.emphasis);
+    if (it.pic) {
+      if (cell.mode === 'whole') paintBlur(g, it.pic, cell.box);
+      g.imageSmoothingEnabled = true;
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(it.pic.img, cell.src.x, cell.src.y, cell.src.w, cell.src.h, cell.dst.x, cell.dst.y, cell.dst.w, cell.dst.h);
+    } else {
+      g.fillStyle = it.bg;
+      g.fillRect(cell.box.x, cell.box.y, cell.box.w, cell.box.h);
+    }
+    paintCaption(g, ctx, it.photo, cell, memory && k === 0, !!o.emphasis);
     g.restore();
+  });
+}
+
+/** The shots as items to paint: each with its picture if this process has it, else decoded now for the next paint. */
+function itemsOf(ctx: Ctx, lib: LibraryData, shots: Shot[]): Item[] {
+  return shots.map((s) => {
+    const pic = readyPicture(s.key);
+    if (!pic) ensurePicture({ canvas: ctx.canvas, cacheDir: ctx.cacheDir, dataDir: ctx.dataDir }, lib, s.photo, s.px);
+    return { photo: s.photo, pic, bg: s.bg };
   });
 }
 
@@ -175,25 +218,30 @@ function render(g: Graphics, ctx: Ctx, memoriesOnly: boolean): void {
   if (!lib) return message(g, ctx, ctx.t(WAITING));
   if (lib.problem === 'unconfigured') return message(g, ctx, ctx.t(UNCONFIGURED), ctx.t(UNCONFIGURED_HOW));
   if (lib.problem) return message(g, ctx, ctx.t(NO_PHOTOS), lib.problem === 'empty' ? undefined : lib.problem);
-  let data = ctx.data;
-  if (!data && lib.demo) {
-    const slot = slotOf(ctx.now, ctx.options.everyMs);
-    const chosen = photosFor(lib, ctx.options, slot, ctx.now, ctx.box);
-    data = chosen ? { slot, deck: deckOf(lib, ctx.options), pics: chosen.photos.map((p) => demoPicture(ctx, p)), prev: null, memory: chosen.memory } : { slot, deck: '', pics: [], prev: null, memory: false };
+  const o = { emphasis: memoriesOnly };
+  if (!ctx.data && lib.demo) {
+    const chosen = photosFor(lib, ctx.options, slotOf(ctx.now, ctx.options.everyMs), ctx.now, ctx.box);
+    if (!chosen) return message(g, ctx, ctx.t(memoriesOnly ? NO_MEMORIES : NO_PHOTOS));
+    const items = chosen.photos.map((p) => {
+      const pic = demoPicture(ctx, p);
+      return { photo: p, pic, bg: pic.look.bg };
+    });
+    return paintItems(g, ctx, items, chosen.memory, o);
   }
+  const data = ctx.data;
   if (!data) return message(g, ctx, ctx.t(LOADING));
-  if (!data.pics.length) return message(g, ctx, ctx.t(memoriesOnly ? NO_MEMORIES : NO_PHOTOS));
+  if (!data.shots.length) return message(g, ctx, ctx.t(memoriesOnly ? NO_MEMORIES : NO_PHOTOS));
   const a = ctx.anim;
   if (a?.plan.id === 'fade' && data.prev?.length && a.t < 1) {
     // From the photo before to this one: the new one comes up over the old.
-    paintPictures(g, ctx, data.prev, false, { emphasis: memoriesOnly });
+    paintItems(g, ctx, itemsOf(ctx, lib, data.prev), false, o);
     g.save();
     g.globalAlpha = ease(clamp(a.t, 0, 1));
-    paintPictures(g, ctx, data.pics, data.memory, { emphasis: memoriesOnly });
+    paintItems(g, ctx, itemsOf(ctx, lib, data.shots), data.memory, o);
     g.restore();
     return;
   }
-  paintPictures(g, ctx, data.pics, data.memory, { emphasis: memoriesOnly });
+  paintItems(g, ctx, itemsOf(ctx, lib, data.shots), data.memory, o);
 }
 
 // ---------- The options ----------
@@ -338,23 +386,32 @@ function makeFrame(id: 'frame' | 'memories') {
       const w = size.width * size.zoom, h = size.height * size.zoom;
       const slot = slotOf(ctx.now + EARLY_MS, o.everyMs);
       const deck = deckOf(lib, o);
-      const lctx = { canvas: ctx.canvas, cacheDir: ctx.cacheDir, signal: ctx.signal };
+      const lctx = { canvas: ctx.canvas, cacheDir: ctx.cacheDir, dataDir: ctx.dataDir, signal: ctx.signal };
       const chosen = photosFor(lib, o, slot, ctx.now, { w, h });
-      const pics = chosen ? await Promise.all(chosen.photos.map((p) => loadPicture(lctx, lib, p, pxFor(p, w, h, chosen.photos.length)))) : [];
+      // Decoded here (the paint in this process finds them by key); the data only names them.
+      const shots: Shot[] = chosen
+        ? await Promise.all(
+            chosen.photos.map(async (p) => {
+              const px = pxFor(p, w, h, chosen.photos.length);
+              const pic = await loadPicture(lctx, lib, p, px);
+              return { key: pictureKey(lib, p, px), photo: p, px, bg: pic.look.bg };
+            }),
+          )
+        : [];
       // The next slot's, decoded meanwhile: its change will be on time.
       const next = photosFor(lib, o, slot + 1, slotStart(slot + 1, o.everyMs, new Date(ctx.now).getTimezoneOffset()), { w, h });
       if (next) for (const p of next.photos) void loadPicture(lctx, lib, p, pxFor(p, w, h, next.photos.length)).catch(() => undefined);
       const memo = `${deck}|${Math.round(w)}x${Math.round(h)}|${id}`;
       const before = lastShown.get(memo);
-      const prev = before && before.slot !== slot && before.slot === slot - 1 ? before.pics : null;
-      if (!before || before.slot !== slot) lastShown.set(memo, { slot, pics });
+      const prev = before && before.slot !== slot && before.slot === slot - 1 ? before.shots : null;
+      if (!before || before.slot !== slot) lastShown.set(memo, { slot, shots });
       while (lastShown.size > 16) lastShown.delete(lastShown.keys().next().value!);
-      return { slot, deck, pics, prev: prev && o.transition === 'fade' ? prev : null, memory: chosen?.memory ?? false };
+      return { slot, deck, shots, prev: prev && o.transition === 'fade' ? prev : null, memory: chosen?.memory ?? false };
     },
     animationSync: true,
     animationCooldownMs: 2_000,
     animation: ({ trigger, data, prev, options }) => {
-      if (trigger !== 'data' || (options as { transition: string }).transition !== 'fade' || !data?.prev?.length || !data.pics.length) return null;
+      if (trigger !== 'data' || (options as { transition: string }).transition !== 'fade' || !data?.prev?.length || !data.shots.length) return null;
       const before = prev?.data as FrameData | undefined;
       if (before && before.slot === data.slot) return null;
       return { id: 'fade', frames: FADE.frames, fps: FADE.fps };
@@ -365,8 +422,10 @@ function makeFrame(id: 'frame' | 'memories') {
       if (!lib) return false;
       if (lib.problem) return lib.problem !== 'unconfigured';
       if (lib.demo) return memoriesOnly && !pickFor(lib.photos, 'demo', 0, localDay(now), 'only');
-      return !!data && !data.pics.length;
+      return !!data && !data.shots.length;
     },
+    // A photo whose picture this process is still decoding (just started, or a screen's own thread): painted again soon.
+    redraw: ({ data }) => (data && [...data.shots, ...(data.prev ?? [])].some((s) => !readyPicture(s.key)) ? { everyMs: 500 } : 'never'),
     render(g, ctx) {
       const { box } = ctx;
       g.save();

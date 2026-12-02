@@ -130,7 +130,8 @@ export const library = defineSource({
     const now = ctx.now;
     if (o.provider === 'immich') {
       if (!o.immichUrl.trim() || !o.immichKey.trim()) return empty('immich', now, 'unconfigured');
-      const { id, client } = clientFor(o.immichUrl, o.immichKey);
+      // Its options left in the data folder: another process rebuilds the client from them when it needs it.
+      const { id, client } = clientFor(o.immichUrl, o.immichKey, { dataDir: ctx.dataDir });
       try {
         const r = await readImmich(client, { what: o.immichPhotos, albums: o.albums ?? [] }, { day: localDay(now), signal: ctx.signal, log: (m) => ctx.log(m) });
         if (!r.photos.length) return { ...empty('immich', now, 'empty'), albums: r.albums, client: id };

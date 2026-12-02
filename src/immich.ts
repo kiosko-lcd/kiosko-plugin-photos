@@ -10,6 +10,7 @@
  * against Immich 3.4.2 (src/fixtures/immich).
  */
 import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { mkdir, readdir, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { matchFilter } from '@kiosko/sdk';
@@ -250,6 +251,14 @@ export async function readImmich(client: Immich, spec: Pick<ImmichSpec, 'what' |
 export const RANDOM_SIZE = 250;
 
 // ---------- Clients by id: the data names the server, never the key ----------
+//
+// The library's data says which server a photo is on by an id (a hash),
+// never with the key: data travels (to other processes, to the editor's
+// lists of data paths). The client lives in this process; a process that
+// has just started (an isolated plugin's, after a restart; a screen's own
+// thread) rebuilds it, when it first needs it, from the source's options
+// as its last read left them in the plugin's data folder (the address and
+// the key, readable by this user only, as Kiosko's own config is).
 
 const clients = new Map<string, Immich>();
 
@@ -258,17 +267,68 @@ export function clientId(url: string, key: string): string {
   return createHash('sha256').update(`${baseUrl(url) ?? url}\n${key.trim()}`).digest('hex').slice(0, 16);
 }
 
-/** The client for a server and key, made once. */
-export function clientFor(url: string, key: string, o: { fetch?: Fetch } = {}): { id: string; client: Immich } {
+const keyFile = (dataDir: string, id: string) => join(dataDir, 'immich', `${id}.json`);
+
+/**
+ * The client for a server and key, made once. With `dataDir`, its options
+ * are left there for `clientOf` to rebuild it from in another process.
+ */
+export function clientFor(url: string, key: string, o: { fetch?: Fetch; dataDir?: string } = {}): { id: string; client: Immich } {
   const id = clientId(url, key);
   let client = clients.get(id);
   if (!client) clients.set(id, (client = new Immich(url, key, o)));
+  if (o.dataDir) remember(o.dataDir, id, url, key);
   return { id, client };
 }
 
-/** The client the library's data names (see `Library.client`). */
-export function clientOf(id: string | undefined): Immich | undefined {
-  return id ? clients.get(id) : undefined;
+/** Options of a server no read has used for this long are deleted (a key replaced, a profile removed). */
+export const FORGET_KEYS_MS = 30 * 86_400_000;
+
+const remembered = new Set<string>();
+function remember(dataDir: string, id: string, url: string, key: string): void {
+  const file = keyFile(dataDir, id);
+  if (remembered.has(file)) return;
+  try {
+    const dir = join(dataDir, 'immich');
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    if (!existsSync(file)) writeFileSync(file, JSON.stringify({ url, key }), { mode: 0o600 });
+    // In use: its date says so. The others, if long unused, go.
+    const now = new Date();
+    utimesSync(file, now, now);
+    for (const name of readdirSync(dir)) {
+      const other = join(dir, name);
+      if (other !== file && name.endsWith('.json') && now.getTime() - statSync(other).mtimeMs > FORGET_KEYS_MS) unlinkSync(other);
+    }
+    remembered.add(file);
+  } catch {
+    /* not this time: tried again on the next read */
+  }
+}
+
+/**
+ * The client the library's data names (see `Library.client`): this
+ * process's, or rebuilt from what the source's last read left in `dataDir`.
+ */
+export function clientOf(id: string | undefined, dataDir?: string, o: { fetch?: Fetch } = {}): Immich | undefined {
+  if (!id) return undefined;
+  const had = clients.get(id);
+  if (had || !dataDir) return had;
+  try {
+    const { url, key } = JSON.parse(readFileSync(keyFile(dataDir, id), 'utf8')) as { url: string; key: string };
+    // Only what makes that id: never a client for other options under it.
+    if (clientId(url, key) !== id) return undefined;
+    const client = new Immich(url, key, o);
+    clients.set(id, client);
+    return client;
+  } catch {
+    return undefined;
+  }
+}
+
+/** For the tests: as a process that has just started. */
+export function forgetClients(): void {
+  clients.clear();
+  remembered.clear();
 }
 
 // ---------- The previews, kept in the cache ----------

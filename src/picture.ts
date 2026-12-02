@@ -75,20 +75,39 @@ export function describe(canvas: Pick<CanvasApi, 'createCanvas'>, img: Image | C
 export interface LoadContext {
   canvas: CanvasApi;
   cacheDir: string;
+  /** The plugin's data folder: where an Immich client is rebuilt from (see immich.ts `clientOf`). */
+  dataDir?: string;
   signal?: AbortSignal;
 }
 
 const pictures = new Map<string, Promise<Picture>>();
+/** The same, once decoded: what a paint (which can't wait) finds by key. */
+const ready = new Map<string, Picture>();
 
-/** Pictures in memory, for the tests. */
+/** Pictures in memory, for the tests (and as a process that has just started has them: none). */
 export function forgetPictures(): void {
   pictures.clear();
+  ready.clear();
+}
+
+/**
+ * The key of a photo at a size: the same in every process, so that data
+ * naming it (see widget.ts `Shot`) means the same picture wherever it is
+ * painted.
+ */
+export function pictureKey(lib: Pick<Library, 'client'>, photo: Pick<Photo, 'id' | 'kind'>, px: number): string {
+  return `${photo.id}|${photo.kind === 'immich' ? (lib.client ?? '') : ''}|${stepFor(px)}`;
+}
+
+/** The picture of a key, if this process has decoded it. */
+export function readyPicture(key: string): Picture | undefined {
+  return ready.get(key);
 }
 
 /** `photo` at a long edge of at least `px` (or all it has), the right way up. The same promise for every tile asking. */
 export function loadPicture(ctx: LoadContext, lib: Library, photo: Photo, px: number): Promise<Picture> {
   const step = stepFor(px);
-  const key = `${photo.id}|${photo.kind === 'immich' ? lib.client : ''}|${step}`;
+  const key = pictureKey(lib, photo, px);
   const had = pictures.get(key);
   if (had) {
     // The most recent last: what is shown now stays when others go.
@@ -98,9 +117,24 @@ export function loadPicture(ctx: LoadContext, lib: Library, photo: Photo, px: nu
   }
   const p = decode(ctx, lib, photo, step);
   pictures.set(key, p);
-  p.catch(() => pictures.delete(key));
-  while (pictures.size > KEEP) pictures.delete(pictures.keys().next().value!);
+  p.then(
+    (pic) => {
+      if (pictures.get(key) === p) ready.set(key, pic);
+    },
+    () => pictures.delete(key),
+  );
+  while (pictures.size > KEEP) {
+    const old = pictures.keys().next().value!;
+    pictures.delete(old);
+    ready.delete(old);
+  }
   return p;
+}
+
+/** Starts decoding `photo` if it isn't already, for a paint that found it missing; failures are left for the next try. */
+export function ensurePicture(ctx: LoadContext, lib: Library, photo: Photo, px: number): void {
+  if (pictures.has(pictureKey(lib, photo, px))) return;
+  loadPicture(ctx, lib, photo, px).catch(() => undefined);
 }
 
 async function decode(ctx: LoadContext, lib: Library, photo: Photo, step: number): Promise<Picture> {
@@ -108,7 +142,7 @@ async function decode(ctx: LoadContext, lib: Library, photo: Photo, step: number
   let img: Image | Canvas;
   if (photo.kind === 'demo') img = demoCanvas(canvas, photo.ref);
   else if (photo.kind === 'immich') {
-    const client = clientOf(lib.client);
+    const client = clientOf(lib.client, ctx.dataDir);
     if (!client || !lib.client) throw new Error('Immich is not set up');
     const file = await previewFile(client, lib.client, photo.ref, ctx.cacheDir, ctx.signal);
     img = await scaled(canvas, file, step);

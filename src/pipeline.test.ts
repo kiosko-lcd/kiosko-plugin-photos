@@ -10,7 +10,7 @@ import { CANVAS } from '@kiosko/core';
 import { createBaseContext } from '@kiosko/sdk';
 import { createCanvas } from '@napi-rs/canvas';
 import { validate } from '@kiosko/sdk';
-import { forgetPictures } from './picture.ts';
+import { forgetPictures, readyPicture } from './picture.ts';
 import { library, type LibraryData } from './source.ts';
 import { exifBlock, F_INK, F_PAPER, inF, storedF, withJpegExif, withPngExif } from './testing/pictures.ts';
 import { forgetShown, frame, type FrameData } from './widget.ts';
@@ -61,8 +61,8 @@ test('pipeline: photos stored sideways come out the right way up, scaled once an
   // Eight slots in a row hold a whole round of four.
   for (let k = 0; k < 8; k++) {
     const data = await fetchFor(NOW + k * 60_000);
-    assert.equal(data.pics.length, 1);
-    const pic = data.pics[0]!;
+    assert.equal(data.shots.length, 1);
+    const pic = readyPicture(data.shots[0]!.key)!;
     seen.add(pic.photo.id);
     assert.ok(pic.w > pic.h, `${pic.photo.id}: landscape once decoded (${pic.w}×${pic.h})`);
     assert.ok(Math.max(pic.w, pic.h) <= 720 && Math.max(pic.w, pic.h) >= 400, `${pic.photo.id}: decoded at the size the tile needs (${pic.w})`);
@@ -78,7 +78,8 @@ test('pipeline: photos stored sideways come out the right way up, scaled once an
   const before = originals;
   for (let k = 0; k < 4; k++) {
     const data = await fetchFor(NOW + k * 60_000);
-    upright(data.pics[0]!.img, (g) => g.drawImage(data.pics[0]!.img, 0, 0), `${data.pics[0]!.photo.id} from the cache`);
+    const pic = readyPicture(data.shots[0]!.key)!;
+    upright(pic.img, (g) => g.drawImage(pic.img, 0, 0), `${pic.photo.id} from the cache`);
   }
   assert.equal(originals, before, 'no original decoded again');
 });
@@ -92,7 +93,7 @@ test('pipeline: the crossfade comes from the photo before, only from one slot to
   const a = await at(NOW);
   assert.equal(a.prev, null, 'the first: nothing to fade from');
   const b = await at(NOW + 60_000);
-  assert.deepEqual(b.prev?.map((p) => p.photo.id), a.pics.map((p) => p.photo.id));
+  assert.deepEqual(b.prev?.map((p) => p.photo.id), a.shots.map((p) => p.photo.id));
   const plan = frame.animation!({ trigger: 'data', data: b, prev: { data: a, sources: {} }, options, sources: {}, now: NOW, working: true, workday: base().workday, box: { x: 0, y: 0, w: 400, h: 260 }, rnd: Math.random } as never);
   assert.equal(plan?.id, 'fade');
   assert.equal(frame.animation!({ trigger: 'data', data: b, prev: { data: b, sources: {} }, options, sources: {}, now: NOW, working: true, workday: base().workday, box: { x: 0, y: 0, w: 400, h: 260 }, rnd: Math.random } as never), null, 'the same slot again: no fade');

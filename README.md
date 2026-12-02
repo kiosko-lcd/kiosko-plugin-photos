@@ -34,6 +34,7 @@ Then, in **Settings → Data sources → Photo library**, choose a folder (or yo
 - **Reads**: the folder you choose, and nothing else of yours. Nothing is written there.
 - **Internet**: only the Immich you point it at (usually on your own network).
 - **Its cache** (`cacheDir`, in RAM where there is a tmpfs): a copy of each photo shown, at most 2048 px (up to 600 files and 200 MB), so that an original is decoded once; and Immich's previews (up to 400 files and 160 MB). Its data folder keeps an index of the folder (what each file's EXIF said), so that a scan only reads what changed.
+- **Immich's address and key**, as the source's last read had them, also in its data folder (`immich/<id>.json`, readable by your user only, as Kiosko's own config is): a process that has just started (the plugin's own, after a restart, or a screen's thread) rebuilds its connection from them as soon as it needs a picture, instead of waiting for the next read. Those no read has used for 30 days are deleted.
 
 ## Widgets
 
@@ -124,6 +125,10 @@ The plugin reads each photo's EXIF itself (a few hundred lines, `src/exif.ts`, n
 
 Kiosko's canvas turns JPEGs the right way up by their EXIF orientation, but not PNGs and WebPs: those are turned here (`src/orient.ts`). The tests check all eight orientations, in both byte orders, decoded.
 
+## What travels, and what doesn't
+
+The widget's data names each photo with the key of its picture (the photo, the server, the size), and carries no pixels: whoever paints finds the picture by that key in its own process, or decodes it from the cache and paints again half a second later (its caption is there from the first paint). Pictures inside data are matched up again in another process by a number of their own, which a process that has just started doesn't share: before this, after the plugin's process was started again a photo could be painted with another one's picture, or none.
+
 ## Memory
 
 A 12-megapixel photo is 48 MB once decoded. So an original is decoded once, one at a time, into a copy of at most 2048 px in the cache, and every size a tile needs is made from that copy. In memory, the last 8 pictures. In Kiosko's own process (as an official plugin, where Kiosko 0.2.6 and later decode in a thread of their own) it worked with 3000×2000 photos on four screens; bigger ones were not tried.
@@ -133,6 +138,7 @@ A 12-megapixel photo is 48 MB once decoded. So an original is decoded once, one 
 ## What was tried for real, and what wasn't
 
 - **A folder**: in a Kiosko 0.2.23 sandbox with four screens (a 1920×462 bar, a 1280×720 TV, a 480×480 square and a 450×900 phone), with photos of 3000×2000 px in JPEG and PNG, two of them stored sideways (EXIF orientations 6 and 8). Their pictures came out the right way up, the same photo at once on every screen, several side by side on the bar and one above the other on the phone. In Kiosko's process; isolated, see *Memory*.
+- **A restart**: isolated, with small photos (900 px, within its memory), its process killed: every frame afterwards showed each photo with its own caption (before the fix, the caption was right and the picture empty, or another photo's). `src/restart.test.ts` checks the same: the data through JSON, a process with no pictures and no Immich client.
 - **Immich**: against a real Immich 3.4.2 in Docker (`scripts/immich.sh`), with photos uploaded with EXIF dates, GPS and one stored sideways; an album, favourites and an "on this day" memory. Its answers are recorded in `src/fixtures/immich` (by `scripts/capture-immich.ts`) and replayed by the tests; with `KIOSKO_IMMICH_URL` and `KIOSKO_IMMICH_KEY` set, the tests also ask that server. Immich 1.x and 2.x were **not** tried: the plain search fields they use were checked to still be answered by 3.4.2, and the code follows their documented API.
 - **Not tried**: a big real library (thousands of photos; the folder index and the read in turns are tested with small ones), HEIC photos (not supported: Kiosko's canvas can't decode them), touch (a tap for the next photo needs widgets to receive taps, which Kiosko doesn't offer yet).
 
