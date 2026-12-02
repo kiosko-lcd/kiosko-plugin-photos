@@ -1,0 +1,895 @@
+{
+  "manifest": 1,
+  "id": "photos",
+  "package": "kiosko-plugin-photos",
+  "name": {
+    "en": "Photo frame",
+    "es": "Marco de fotos",
+    "de": "Bilderrahmen",
+    "zh-Hans": "相框",
+    "zh-Hant": "相框"
+  },
+  "version": "0.1.0",
+  "description": {
+    "en": "Your photos on the panel, the tablet or the TV: a folder of this computer or your Immich (albums, favourites or all of them), one at a time or several side by side on long panels, fitted to the tile's shape, with when and where each was taken. Photos from this day in other years, now and then or on their own. And a slideshow with a slow zoom over the whole screen, as an interlude. Nothing is uploaded anywhere.",
+    "es": "Tus fotos en el panel, la tableta o la tele: una carpeta de este ordenador o tu Immich (álbumes, favoritas o todas), de una en una o varias lado a lado en los paneles alargados, encajadas a la forma del hueco, con cuándo y dónde se hizo cada una. Fotos de este día en otros años, de vez en cuando o solas. Y un pase de fotos con zoom lento a pantalla completa, como interludio. No se sube nada a ningún sitio.",
+    "de": "Deine Fotos auf dem Panel, dem Tablet oder dem Fernseher: ein Ordner dieses Computers oder dein Immich (Alben, Favoriten oder alle), einzeln oder auf langen Panels mehrere nebeneinander, passend zur Form der Kachel, mit Datum und Ort jeder Aufnahme. Fotos von diesem Tag aus anderen Jahren, ab und zu oder für sich. Und eine Diashow mit langsamem Zoom im Vollbild, als Zwischenspiel. Nichts wird irgendwohin hochgeladen.",
+    "zh-Hans": "在面板、平板或电视上展示你的照片：来自这台电脑上的文件夹或你的 Immich（相册、收藏或全部），逐张显示，或在长条面板上并排显示多张，按方块形状呈现，并附上拍摄时间和地点。穿插或单独显示往年今日的照片。还可作为过场动画全屏播放带缓慢缩放的幻灯片。不会上传任何内容。",
+    "zh-Hant": "在面板、平板或電視上展示你的相片：來自這台電腦上的資料夾或你的 Immich（相簿、收藏或全部），逐張顯示，或在長條面板上並排顯示多張，依方塊形狀呈現，並附上拍攝時間和地點。穿插或單獨顯示往年今日的相片。還可作為過場動畫全螢幕播放帶緩慢縮放的幻燈片。不會上傳任何內容。"
+  },
+  "author": "Loksly",
+  "license": "MIT",
+  "homepage": "https://github.com/kiosko-lcd/kiosko-plugin-photos#readme",
+  "repository": "https://github.com/kiosko-lcd/kiosko-plugin-photos",
+  "icon": "image",
+  "sdk": "^0.2.0",
+  "platforms": [
+    "linux",
+    "darwin",
+    "win32"
+  ],
+  "languages": [
+    "en",
+    "es",
+    "de",
+    "zh-Hant",
+    "zh-Hans"
+  ],
+  "categories": [
+    "media"
+  ],
+  "tags": [
+    "photos",
+    "photo frame",
+    "slideshow",
+    "immich",
+    "memories"
+  ],
+  "permissions": {
+    "files": [
+      "user"
+    ],
+    "network": [
+      "user"
+    ]
+  },
+  "riskyOptions": [
+    {
+      "path": "photos/library: folder",
+      "risk": [
+        "path"
+      ],
+      "secret": false
+    },
+    {
+      "path": "photos/library: immichUrl",
+      "risk": [
+        "network"
+      ],
+      "secret": false
+    },
+    {
+      "path": "photos/library: immichKey",
+      "risk": [],
+      "secret": true
+    }
+  ],
+  "requires": [],
+  "optional": [],
+  "widgets": [
+    {
+      "type": "photos/frame",
+      "name": {
+        "en": "Photo frame",
+        "es": "Marco de fotos",
+        "de": "Bilderrahmen",
+        "zh-Hans": "相框",
+        "zh-Hant": "相框"
+      },
+      "description": {
+        "en": "Your photos, a new one every minute (or as often as you like), the same on every screen at the same time, fitted to the tile’s shape: several side by side on a long panel. With when and where each was taken, and photos from this day in other years now and then.",
+        "es": "Tus fotos, una nueva cada minuto (o cuando quieras), la misma en todas las pantallas a la vez, encajadas a la forma del hueco: varias lado a lado en un panel alargado. Con cuándo y dónde se hizo cada una y, de vez en cuando, fotos de este día en otros años.",
+        "de": "Deine Fotos, jede Minute ein neues (oder so oft du willst), auf allen Bildschirmen gleichzeitig dasselbe, passend zur Form der Kachel: mehrere nebeneinander auf einem langen Panel. Mit Datum und Ort jeder Aufnahme und ab und zu Fotos von diesem Tag aus anderen Jahren.",
+        "zh-Hans": "你的照片，每分钟（或按你设定的间隔）换一张，所有屏幕同时显示同一张，并按方块形状呈现：长条面板上并排显示多张。附上拍摄时间和地点，不时穿插往年今日的照片。",
+        "zh-Hant": "你的相片，每分鐘（或依你設定的間隔）換一張，所有螢幕同時顯示同一張，並依方塊形狀呈現：長條面板上並排顯示多張。附上拍攝時間和地點，不時穿插往年今日的相片。"
+      },
+      "icon": "image",
+      "category": "media",
+      "tags": [
+        "photos",
+        "photo frame",
+        "slideshow",
+        "immich",
+        "memories"
+      ],
+      "size": {
+        "min": {
+          "w": 120,
+          "h": 80
+        },
+        "preferred": {
+          "w": 640,
+          "h": 400
+        }
+      },
+      "chrome": "bare",
+      "sources": [
+        "photos/library"
+      ],
+      "options": {
+        "default": {
+          "everyMs": 60000,
+          "fit": "auto",
+          "layout": "auto",
+          "onThisDay": "mix",
+          "showDate": true,
+          "showPlace": true,
+          "transition": "fade"
+        },
+        "x-ui": {},
+        "type": "object",
+        "properties": {
+          "everyMs": {
+            "title": "A new photo every",
+            "description": "Against the clock: every minute changes at the start of each minute, on every screen at once.",
+            "default": 60000,
+            "x-ui": {
+              "label": {
+                "en": "A new photo every",
+                "es": "Una foto nueva cada",
+                "de": "Ein neues Foto alle",
+                "zh-Hans": "每隔多久换一张",
+                "zh-Hant": "每隔多久換一張"
+              },
+              "help": {
+                "en": "Against the clock: every minute changes at the start of each minute, on every screen at once.",
+                "es": "Con el reloj: cada minuto cambia al empezar cada minuto, en todas las pantallas a la vez.",
+                "de": "Nach der Uhr: jede Minute wechselt zu Beginn jeder Minute, auf allen Bildschirmen gleichzeitig.",
+                "zh-Hans": "按时钟切换：每分钟一换时，在每分钟开始时所有屏幕同时更换。",
+                "zh-Hant": "依時鐘切換：每分鐘一換時，在每分鐘開始時所有螢幕同時更換。"
+              },
+              "unit": "ms"
+            },
+            "type": "integer",
+            "minimum": 15000,
+            "maximum": 86400000
+          },
+          "fit": {
+            "title": "Fit",
+            "description": "By the shape: filling the tile when little is cut or the photo has its shape (on a long panel, its most interesting band); whole, over a blurred copy of itself, when the shapes don’t match (a portrait on a TV).",
+            "default": "auto",
+            "x-ui": {
+              "label": {
+                "en": "Fit",
+                "es": "Ajuste",
+                "de": "Einpassen",
+                "zh-Hans": "缩放方式",
+                "zh-Hant": "縮放方式"
+              },
+              "help": {
+                "en": "By the shape: filling the tile when little is cut or the photo has its shape (on a long panel, its most interesting band); whole, over a blurred copy of itself, when the shapes don’t match (a portrait on a TV).",
+                "es": "Según la forma: llenando el hueco cuando se recorta poco o la foto tiene su forma (en un panel alargado, su franja más interesante); entera, sobre una copia difuminada de sí misma, cuando las formas no casan (una vertical en una tele).",
+                "de": "Nach Form: füllt die Kachel, wenn wenig abgeschnitten wird oder das Foto ihre Form hat (auf einem langen Panel sein interessantester Streifen); ganz, über einer unscharfen Kopie seiner selbst, wenn die Formen nicht passen (ein Hochformat auf einem Fernseher).",
+                "zh-Hans": "按形状：裁切较少或照片形状与方块一致时填满方块（长条面板上显示最精彩的一段）；形状不符时（例如电视上的竖拍照片）完整显示，背景为照片本身的模糊副本。",
+                "zh-Hant": "依形狀：裁切較少或相片形狀與方塊一致時填滿方塊（長條面板上顯示最精彩的一段）；形狀不符時（例如電視上的直式相片）完整顯示，背景為相片本身的模糊副本。"
+              },
+              "labels": {
+                "auto": {
+                  "en": "By the tile’s shape",
+                  "es": "Según la forma del hueco",
+                  "de": "Nach Form der Kachel",
+                  "zh-Hans": "按方块形状",
+                  "zh-Hant": "依方塊形狀"
+                },
+                "whole": {
+                  "en": "Always whole",
+                  "es": "Siempre entera",
+                  "de": "Immer ganz",
+                  "zh-Hans": "始终完整",
+                  "zh-Hant": "一律完整"
+                },
+                "fill": {
+                  "en": "Always fill (its best part)",
+                  "es": "Siempre llenar (su mejor parte)",
+                  "de": "Immer füllen (der beste Teil)",
+                  "zh-Hans": "始终填满（最精彩的部分）",
+                  "zh-Hant": "一律填滿（最精彩的部分）"
+                }
+              }
+            },
+            "type": "string",
+            "enum": [
+              "auto",
+              "whole",
+              "fill"
+            ]
+          },
+          "layout": {
+            "title": "Photos at once",
+            "description": "A long panel shows two to four photos of the same shape side by side; a tall screen, one above the other.",
+            "default": "auto",
+            "x-ui": {
+              "label": {
+                "en": "Photos at once",
+                "es": "Fotos a la vez",
+                "de": "Fotos gleichzeitig",
+                "zh-Hans": "同时显示",
+                "zh-Hant": "同時顯示"
+              },
+              "help": {
+                "en": "A long panel shows two to four photos of the same shape side by side; a tall screen, one above the other.",
+                "es": "Un panel alargado muestra de dos a cuatro fotos de la misma forma lado a lado; una pantalla vertical, una encima de otra.",
+                "de": "Ein langes Panel zeigt zwei bis vier Fotos gleicher Form nebeneinander, ein hoher Bildschirm übereinander.",
+                "zh-Hans": "长条面板会并排显示两到四张形状相同的照片；竖屏则上下排列。",
+                "zh-Hant": "長條面板會並排顯示兩到四張形狀相同的相片；直式螢幕則上下排列。"
+              },
+              "labels": {
+                "auto": {
+                  "en": "Several side by side when the tile has room",
+                  "es": "Varias lado a lado si caben",
+                  "de": "Mehrere nebeneinander, wenn Platz ist",
+                  "zh-Hans": "空间够时并排显示多张",
+                  "zh-Hant": "空間夠時並排顯示多張"
+                },
+                "one": {
+                  "en": "Always one",
+                  "es": "Siempre una",
+                  "de": "Immer eines",
+                  "zh-Hans": "始终一张",
+                  "zh-Hant": "一律一張"
+                }
+              }
+            },
+            "type": "string",
+            "enum": [
+              "auto",
+              "one"
+            ]
+          },
+          "onThisDay": {
+            "title": "On this day",
+            "default": "mix",
+            "x-ui": {
+              "label": {
+                "en": "On this day",
+                "es": "Tal día como hoy",
+                "de": "An diesem Tag",
+                "zh-Hans": "往年今日",
+                "zh-Hant": "往年今日"
+              },
+              "labels": {
+                "mix": {
+                  "en": "Every other photo, on days with photos from other years",
+                  "es": "Una de cada dos, los días con fotos de otros años",
+                  "de": "Jedes zweite Foto an Tagen mit Fotos aus anderen Jahren",
+                  "zh-Hans": "有往年今日照片时，每隔一张显示一张",
+                  "zh-Hant": "有往年今日相片時，每隔一張顯示一張"
+                },
+                "only": {
+                  "en": "Only photos from this day in other years",
+                  "es": "Solo fotos de este día en otros años",
+                  "de": "Nur Fotos von diesem Tag aus anderen Jahren",
+                  "zh-Hans": "只显示往年今日的照片",
+                  "zh-Hant": "只顯示往年今日的相片"
+                },
+                "off": {
+                  "en": "No, all of them alike",
+                  "es": "No, todas por igual",
+                  "de": "Nein, alle gleich",
+                  "zh-Hans": "否，所有照片一视同仁",
+                  "zh-Hant": "否，所有相片一視同仁"
+                }
+              }
+            },
+            "type": "string",
+            "enum": [
+              "mix",
+              "only",
+              "off"
+            ]
+          },
+          "showDate": {
+            "title": "Show when it was taken",
+            "default": true,
+            "x-ui": {
+              "label": {
+                "en": "Show when it was taken",
+                "es": "Mostrar cuándo se hizo",
+                "de": "Aufnahmedatum zeigen",
+                "zh-Hans": "显示拍摄时间",
+                "zh-Hant": "顯示拍攝時間"
+              }
+            },
+            "type": "boolean"
+          },
+          "showPlace": {
+            "title": "Show where",
+            "description": "The place Immich knows, or the folder it is in.",
+            "default": true,
+            "x-ui": {
+              "label": {
+                "en": "Show where",
+                "es": "Mostrar dónde",
+                "de": "Ort zeigen",
+                "zh-Hans": "显示地点",
+                "zh-Hant": "顯示地點"
+              },
+              "help": {
+                "en": "The place Immich knows, or the folder it is in.",
+                "es": "El lugar que sabe Immich, o la carpeta en que está.",
+                "de": "Der Ort, den Immich kennt, oder der Ordner, in dem es liegt.",
+                "zh-Hans": "Immich 记录的地点，或照片所在的文件夹。",
+                "zh-Hant": "Immich 記錄的地點，或相片所在的資料夾。"
+              }
+            },
+            "type": "boolean"
+          },
+          "transition": {
+            "title": "Change",
+            "default": "fade",
+            "x-ui": {
+              "label": {
+                "en": "Change",
+                "es": "Cambio",
+                "de": "Wechsel",
+                "zh-Hans": "切换方式",
+                "zh-Hant": "切換方式"
+              },
+              "labels": {
+                "fade": {
+                  "en": "Crossfade (under a second)",
+                  "es": "Fundido (menos de un segundo)",
+                  "de": "Überblenden (unter einer Sekunde)",
+                  "zh-Hans": "淡入淡出（不到一秒）",
+                  "zh-Hant": "淡入淡出（不到一秒）"
+                },
+                "cut": {
+                  "en": "Straight cut",
+                  "es": "Corte directo",
+                  "de": "Harter Schnitt",
+                  "zh-Hans": "直接切换",
+                  "zh-Hant": "直接切換"
+                }
+              }
+            },
+            "type": "string",
+            "enum": [
+              "fade",
+              "cut"
+            ]
+          }
+        }
+      },
+      "screenshot": "docs/frame.png",
+      "animated": true,
+      "urgent": false
+    },
+    {
+      "type": "photos/memories",
+      "name": {
+        "en": "On this day",
+        "es": "Tal día como hoy",
+        "de": "An diesem Tag",
+        "zh-Hans": "往年今日",
+        "zh-Hant": "往年今日"
+      },
+      "description": {
+        "en": "Photos taken on this day in other years, with how long ago in big letters. On days without any it has nothing to show, and in a tile with other widgets it passes its turn to them.",
+        "es": "Fotos hechas tal día como hoy en otros años, con cuánto hace en letra grande. Los días sin ninguna no tiene nada que mostrar y, en un hueco con otros widgets, les cede el turno.",
+        "de": "Fotos, die an diesem Tag in anderen Jahren aufgenommen wurden, mit großem „vor N Jahren“. An Tagen ohne solche hat es nichts zu zeigen und überlässt in einer Kachel mit anderen Widgets diesen den Platz.",
+        "zh-Hans": "往年今天拍摄的照片，并以大字显示是几年前。没有这类照片的日子不显示内容；与其他小组件同在一个方块时，会让给它们显示。",
+        "zh-Hant": "往年今天拍攝的相片，並以大字顯示是幾年前。沒有這類相片的日子不顯示內容；與其他小工具同在一個方塊時，會讓給它們顯示。"
+      },
+      "icon": "calendar-heart",
+      "category": "media",
+      "tags": [
+        "photos",
+        "photo frame",
+        "slideshow",
+        "immich",
+        "memories"
+      ],
+      "size": {
+        "min": {
+          "w": 120,
+          "h": 80
+        },
+        "preferred": {
+          "w": 480,
+          "h": 320
+        }
+      },
+      "chrome": "bare",
+      "sources": [
+        "photos/library"
+      ],
+      "options": {
+        "default": {
+          "everyMs": 60000,
+          "fit": "auto",
+          "layout": "auto",
+          "showDate": true,
+          "showPlace": true,
+          "transition": "fade"
+        },
+        "x-ui": {},
+        "type": "object",
+        "properties": {
+          "everyMs": {
+            "title": "A new photo every",
+            "description": "Against the clock: every minute changes at the start of each minute, on every screen at once.",
+            "default": 60000,
+            "x-ui": {
+              "label": {
+                "en": "A new photo every",
+                "es": "Una foto nueva cada",
+                "de": "Ein neues Foto alle",
+                "zh-Hans": "每隔多久换一张",
+                "zh-Hant": "每隔多久換一張"
+              },
+              "help": {
+                "en": "Against the clock: every minute changes at the start of each minute, on every screen at once.",
+                "es": "Con el reloj: cada minuto cambia al empezar cada minuto, en todas las pantallas a la vez.",
+                "de": "Nach der Uhr: jede Minute wechselt zu Beginn jeder Minute, auf allen Bildschirmen gleichzeitig.",
+                "zh-Hans": "按时钟切换：每分钟一换时，在每分钟开始时所有屏幕同时更换。",
+                "zh-Hant": "依時鐘切換：每分鐘一換時，在每分鐘開始時所有螢幕同時更換。"
+              },
+              "unit": "ms"
+            },
+            "type": "integer",
+            "minimum": 15000,
+            "maximum": 86400000
+          },
+          "fit": {
+            "title": "Fit",
+            "description": "By the shape: filling the tile when little is cut or the photo has its shape (on a long panel, its most interesting band); whole, over a blurred copy of itself, when the shapes don’t match (a portrait on a TV).",
+            "default": "auto",
+            "x-ui": {
+              "label": {
+                "en": "Fit",
+                "es": "Ajuste",
+                "de": "Einpassen",
+                "zh-Hans": "缩放方式",
+                "zh-Hant": "縮放方式"
+              },
+              "help": {
+                "en": "By the shape: filling the tile when little is cut or the photo has its shape (on a long panel, its most interesting band); whole, over a blurred copy of itself, when the shapes don’t match (a portrait on a TV).",
+                "es": "Según la forma: llenando el hueco cuando se recorta poco o la foto tiene su forma (en un panel alargado, su franja más interesante); entera, sobre una copia difuminada de sí misma, cuando las formas no casan (una vertical en una tele).",
+                "de": "Nach Form: füllt die Kachel, wenn wenig abgeschnitten wird oder das Foto ihre Form hat (auf einem langen Panel sein interessantester Streifen); ganz, über einer unscharfen Kopie seiner selbst, wenn die Formen nicht passen (ein Hochformat auf einem Fernseher).",
+                "zh-Hans": "按形状：裁切较少或照片形状与方块一致时填满方块（长条面板上显示最精彩的一段）；形状不符时（例如电视上的竖拍照片）完整显示，背景为照片本身的模糊副本。",
+                "zh-Hant": "依形狀：裁切較少或相片形狀與方塊一致時填滿方塊（長條面板上顯示最精彩的一段）；形狀不符時（例如電視上的直式相片）完整顯示，背景為相片本身的模糊副本。"
+              },
+              "labels": {
+                "auto": {
+                  "en": "By the tile’s shape",
+                  "es": "Según la forma del hueco",
+                  "de": "Nach Form der Kachel",
+                  "zh-Hans": "按方块形状",
+                  "zh-Hant": "依方塊形狀"
+                },
+                "whole": {
+                  "en": "Always whole",
+                  "es": "Siempre entera",
+                  "de": "Immer ganz",
+                  "zh-Hans": "始终完整",
+                  "zh-Hant": "一律完整"
+                },
+                "fill": {
+                  "en": "Always fill (its best part)",
+                  "es": "Siempre llenar (su mejor parte)",
+                  "de": "Immer füllen (der beste Teil)",
+                  "zh-Hans": "始终填满（最精彩的部分）",
+                  "zh-Hant": "一律填滿（最精彩的部分）"
+                }
+              }
+            },
+            "type": "string",
+            "enum": [
+              "auto",
+              "whole",
+              "fill"
+            ]
+          },
+          "layout": {
+            "title": "Photos at once",
+            "description": "A long panel shows two to four photos of the same shape side by side; a tall screen, one above the other.",
+            "default": "auto",
+            "x-ui": {
+              "label": {
+                "en": "Photos at once",
+                "es": "Fotos a la vez",
+                "de": "Fotos gleichzeitig",
+                "zh-Hans": "同时显示",
+                "zh-Hant": "同時顯示"
+              },
+              "help": {
+                "en": "A long panel shows two to four photos of the same shape side by side; a tall screen, one above the other.",
+                "es": "Un panel alargado muestra de dos a cuatro fotos de la misma forma lado a lado; una pantalla vertical, una encima de otra.",
+                "de": "Ein langes Panel zeigt zwei bis vier Fotos gleicher Form nebeneinander, ein hoher Bildschirm übereinander.",
+                "zh-Hans": "长条面板会并排显示两到四张形状相同的照片；竖屏则上下排列。",
+                "zh-Hant": "長條面板會並排顯示兩到四張形狀相同的相片；直式螢幕則上下排列。"
+              },
+              "labels": {
+                "auto": {
+                  "en": "Several side by side when the tile has room",
+                  "es": "Varias lado a lado si caben",
+                  "de": "Mehrere nebeneinander, wenn Platz ist",
+                  "zh-Hans": "空间够时并排显示多张",
+                  "zh-Hant": "空間夠時並排顯示多張"
+                },
+                "one": {
+                  "en": "Always one",
+                  "es": "Siempre una",
+                  "de": "Immer eines",
+                  "zh-Hans": "始终一张",
+                  "zh-Hant": "一律一張"
+                }
+              }
+            },
+            "type": "string",
+            "enum": [
+              "auto",
+              "one"
+            ]
+          },
+          "showDate": {
+            "title": "Show when it was taken",
+            "default": true,
+            "x-ui": {
+              "label": {
+                "en": "Show when it was taken",
+                "es": "Mostrar cuándo se hizo",
+                "de": "Aufnahmedatum zeigen",
+                "zh-Hans": "显示拍摄时间",
+                "zh-Hant": "顯示拍攝時間"
+              }
+            },
+            "type": "boolean"
+          },
+          "showPlace": {
+            "title": "Show where",
+            "description": "The place Immich knows, or the folder it is in.",
+            "default": true,
+            "x-ui": {
+              "label": {
+                "en": "Show where",
+                "es": "Mostrar dónde",
+                "de": "Ort zeigen",
+                "zh-Hans": "显示地点",
+                "zh-Hant": "顯示地點"
+              },
+              "help": {
+                "en": "The place Immich knows, or the folder it is in.",
+                "es": "El lugar que sabe Immich, o la carpeta en que está.",
+                "de": "Der Ort, den Immich kennt, oder der Ordner, in dem es liegt.",
+                "zh-Hans": "Immich 记录的地点，或照片所在的文件夹。",
+                "zh-Hant": "Immich 記錄的地點，或相片所在的資料夾。"
+              }
+            },
+            "type": "boolean"
+          },
+          "transition": {
+            "title": "Change",
+            "default": "fade",
+            "x-ui": {
+              "label": {
+                "en": "Change",
+                "es": "Cambio",
+                "de": "Wechsel",
+                "zh-Hans": "切换方式",
+                "zh-Hant": "切換方式"
+              },
+              "labels": {
+                "fade": {
+                  "en": "Crossfade (under a second)",
+                  "es": "Fundido (menos de un segundo)",
+                  "de": "Überblenden (unter einer Sekunde)",
+                  "zh-Hans": "淡入淡出（不到一秒）",
+                  "zh-Hant": "淡入淡出（不到一秒）"
+                },
+                "cut": {
+                  "en": "Straight cut",
+                  "es": "Corte directo",
+                  "de": "Harter Schnitt",
+                  "zh-Hans": "直接切换",
+                  "zh-Hant": "直接切換"
+                }
+              }
+            },
+            "type": "string",
+            "enum": [
+              "fade",
+              "cut"
+            ]
+          }
+        }
+      },
+      "screenshot": "docs/memories.png",
+      "animated": true,
+      "urgent": false
+    }
+  ],
+  "sources": [
+    {
+      "type": "photos/library",
+      "name": {
+        "en": "Photo library",
+        "es": "Fototeca",
+        "de": "Fotobibliothek",
+        "zh-Hans": "照片库",
+        "zh-Hant": "相片庫"
+      },
+      "description": {
+        "en": "The photos of a folder of this computer, or of your Immich (albums, favourites or all of them), as a list: where each is, its shape, the day it was taken and where. Read again every few minutes; a folder is read only for what changed.",
+        "es": "Las fotos de una carpeta de este ordenador, o de tu Immich (álbumes, favoritas o todas), como una lista: dónde está cada una, su forma, el día en que se hizo y dónde. Se vuelve a leer cada pocos minutos; de una carpeta solo se lee lo que cambió.",
+        "de": "Die Fotos eines Ordners dieses Computers oder deines Immich (Alben, Favoriten oder alle) als Liste: wo jedes liegt, seine Form, der Aufnahmetag und der Ort. Wird alle paar Minuten neu gelesen; bei einem Ordner nur, was sich geändert hat.",
+        "zh-Hans": "这台电脑上某个文件夹或你的 Immich（相册、收藏或全部）中的照片清单：每张照片的位置、尺寸、拍摄日期和地点。每隔几分钟重新读取；文件夹只读取有变化的部分。",
+        "zh-Hant": "這台電腦上某個資料夾或你的 Immich（相簿、收藏或全部）中的相片清單：每張相片的位置、尺寸、拍攝日期和地點。每隔幾分鐘重新讀取；資料夾只讀取有變動的部分。"
+      },
+      "polled": true,
+      "intervalMs": 600000,
+      "profiles": true,
+      "options": {
+        "default": {
+          "provider": "folder",
+          "folder": "",
+          "includeSubfolders": true,
+          "immichUrl": "",
+          "immichKey": "",
+          "immichPhotos": "albums",
+          "albums": []
+        },
+        "x-ui": {},
+        "type": "object",
+        "properties": {
+          "provider": {
+            "title": "Photos from",
+            "default": "folder",
+            "x-ui": {
+              "label": {
+                "en": "Photos from",
+                "es": "Fotos de",
+                "de": "Fotos aus",
+                "zh-Hans": "照片来源",
+                "zh-Hant": "相片來源"
+              },
+              "labels": {
+                "folder": {
+                  "en": "A folder of this computer",
+                  "es": "Una carpeta de este ordenador",
+                  "de": "Einem Ordner dieses Computers",
+                  "zh-Hans": "这台电脑上的文件夹",
+                  "zh-Hant": "這台電腦上的資料夾"
+                },
+                "immich": {
+                  "en": "Immich",
+                  "es": "Immich",
+                  "de": "Immich",
+                  "zh-Hans": "Immich",
+                  "zh-Hant": "Immich"
+                }
+              }
+            },
+            "type": "string",
+            "enum": [
+              "folder",
+              "immich"
+            ]
+          },
+          "folder": {
+            "title": "Folder",
+            "description": "JPEG, PNG and WebP, in its subfolders too. Nothing is changed or uploaded; the first time, a big folder is read a little at a time.",
+            "default": "",
+            "x-ui": {
+              "label": {
+                "en": "Folder",
+                "es": "Carpeta",
+                "de": "Ordner",
+                "zh-Hans": "文件夹",
+                "zh-Hant": "資料夾"
+              },
+              "help": {
+                "en": "JPEG, PNG and WebP, in its subfolders too. Nothing is changed or uploaded; the first time, a big folder is read a little at a time.",
+                "es": "JPEG, PNG y WebP, también en sus subcarpetas. No se cambia ni se sube nada; la primera vez, una carpeta grande se lee poco a poco.",
+                "de": "JPEG, PNG und WebP, auch in Unterordnern. Nichts wird verändert oder hochgeladen; beim ersten Mal wird ein großer Ordner nach und nach gelesen.",
+                "zh-Hans": "支持 JPEG、PNG 和 WebP，包括子文件夹。不会修改或上传任何内容；首次读取大文件夹时会分批进行。",
+                "zh-Hant": "支援 JPEG、PNG 和 WebP，包括子資料夾。不會修改或上傳任何內容；首次讀取大型資料夾時會分批進行。"
+              },
+              "placeholder": "~/Pictures",
+              "format": "path"
+            },
+            "x-risk": "path",
+            "type": "string"
+          },
+          "includeSubfolders": {
+            "title": "Include subfolders",
+            "default": true,
+            "x-ui": {
+              "label": {
+                "en": "Include subfolders",
+                "es": "Incluir subcarpetas",
+                "de": "Unterordner einbeziehen",
+                "zh-Hans": "包括子文件夹",
+                "zh-Hant": "包括子資料夾"
+              }
+            },
+            "type": "boolean"
+          },
+          "immichUrl": {
+            "title": "Immich address",
+            "default": "",
+            "x-ui": {
+              "label": {
+                "en": "Immich address",
+                "es": "Dirección de Immich",
+                "de": "Immich-Adresse",
+                "zh-Hans": "Immich 地址",
+                "zh-Hant": "Immich 位址"
+              },
+              "placeholder": "http://192.168.1.20:2283",
+              "format": "url"
+            },
+            "x-risk": "network",
+            "type": "string"
+          },
+          "immichKey": {
+            "title": "API key",
+            "description": "In Immich: your account → Account settings → API keys → New API key, with asset.read, asset.view, album.read and memory.read. Secret: leave it empty (or a placeholder such as \"<token>\"). Kiosko keeps the value it already has, or asks for it in the editor.",
+            "default": "",
+            "x-ui": {
+              "label": {
+                "en": "API key",
+                "es": "Clave de API",
+                "de": "API-Schlüssel",
+                "zh-Hans": "API 密钥",
+                "zh-Hant": "API 金鑰"
+              },
+              "help": {
+                "en": "In Immich: your account → Account settings → API keys → New API key, with asset.read, asset.view, album.read and memory.read.",
+                "es": "En Immich: tu cuenta → Ajustes de la cuenta → Claves de API → Nueva clave de API, con asset.read, asset.view, album.read y memory.read.",
+                "de": "In Immich: dein Konto → Kontoeinstellungen → API-Schlüssel → Neuer API-Schlüssel, mit asset.read, asset.view, album.read und memory.read.",
+                "zh-Hans": "在 Immich 中：你的账户 → 账户设置 → API 密钥 → 新建 API 密钥，授予 asset.read、asset.view、album.read 和 memory.read 权限。",
+                "zh-Hant": "在 Immich 中：你的帳號 → 帳號設定 → API 金鑰 → 新增 API 金鑰，授予 asset.read、asset.view、album.read 和 memory.read 權限。"
+              },
+              "secret": true
+            },
+            "x-secret": true,
+            "type": "string"
+          },
+          "immichPhotos": {
+            "title": "Which photos",
+            "default": "albums",
+            "x-ui": {
+              "label": {
+                "en": "Which photos",
+                "es": "Qué fotos",
+                "de": "Welche Fotos",
+                "zh-Hans": "哪些照片",
+                "zh-Hant": "哪些相片"
+              },
+              "labels": {
+                "albums": {
+                  "en": "Albums",
+                  "es": "Álbumes",
+                  "de": "Alben",
+                  "zh-Hans": "相册",
+                  "zh-Hant": "相簿"
+                },
+                "favourites": {
+                  "en": "Favourites",
+                  "es": "Favoritas",
+                  "de": "Favoriten",
+                  "zh-Hans": "收藏",
+                  "zh-Hant": "收藏"
+                },
+                "random": {
+                  "en": "All of them, a few hundred at a time",
+                  "es": "Todas, unos cientos cada vez",
+                  "de": "Alle, jeweils ein paar Hundert",
+                  "zh-Hans": "全部（每次随机取几百张）",
+                  "zh-Hant": "全部（每次隨機取幾百張）"
+                }
+              }
+            },
+            "type": "string",
+            "enum": [
+              "albums",
+              "favourites",
+              "random"
+            ]
+          },
+          "albums": {
+            "title": "Albums",
+            "description": "Their names; empty: every album.",
+            "default": [],
+            "x-ui": {
+              "label": {
+                "en": "Albums",
+                "es": "Álbumes",
+                "de": "Alben",
+                "zh-Hans": "相册",
+                "zh-Hant": "相簿"
+              },
+              "help": {
+                "en": "Their names; empty: every album.",
+                "es": "Sus nombres; vacío: todos los álbumes.",
+                "de": "Ihre Namen; leer: alle Alben.",
+                "zh-Hans": "相册名称；留空表示全部相册。",
+                "zh-Hant": "相簿名稱；留空表示全部相簿。"
+              },
+              "widget": "filter",
+              "choices": {
+                "source": "photos/library",
+                "list": "albums"
+              }
+            },
+            "type": "array",
+            "items": {
+              "default": "",
+              "x-ui": {
+                "placeholder": "name, group/*, !old-*",
+                "choices": {
+                  "source": "photos/library",
+                  "list": "albums"
+                }
+              },
+              "type": "string"
+            },
+            "x-filter": true
+          }
+        }
+      }
+    }
+  ],
+  "interludes": [
+    {
+      "type": "photos/show",
+      "name": {
+        "en": "Slideshow",
+        "es": "Pase de fotos",
+        "de": "Diashow",
+        "zh-Hans": "幻灯片",
+        "zh-Hant": "幻燈片"
+      },
+      "description": {
+        "en": "Your photos over the whole screen, one after another, with a slow zoom and a crossfade, and when and where each was taken. Made for a TV or a tablet; on a USB panel, a short one now and then.",
+        "es": "Tus fotos a pantalla completa, una tras otra, con un zoom lento y un fundido, y cuándo y dónde se hizo cada una. Pensado para una tele o una tableta; en un panel USB, uno corto de vez en cuando.",
+        "de": "Deine Fotos im Vollbild, eines nach dem anderen, mit langsamem Zoom und Überblendung, und wann und wo jedes aufgenommen wurde. Gemacht für Fernseher oder Tablet; auf einem USB-Panel ab und zu eine kurze.",
+        "zh-Hans": "你的照片全屏依次播放，带缓慢缩放和淡入淡出，并显示每张的拍摄时间和地点。适合电视或平板；在 USB 面板上，可偶尔播放一段短的。",
+        "zh-Hant": "你的相片全螢幕依序播放，帶緩慢縮放和淡入淡出，並顯示每張的拍攝時間和地點。適合電視或平板；在 USB 面板上，可偶爾播放一段短的。"
+      },
+      "icon": "images",
+      "fps": 12,
+      "preview": {
+        "poster": "docs/show.jpg"
+      }
+    }
+  ],
+  "templates": [
+    {
+      "id": "frame",
+      "name": {
+        "en": "Photo frame",
+        "es": "Marco de fotos",
+        "de": "Bilderrahmen",
+        "zh-Hans": "相框",
+        "zh-Hant": "相框"
+      },
+      "icon": "image",
+      "widgets": [
+        "photos/frame"
+      ],
+      "layouts": [
+        "wide"
+      ]
+    }
+  ],
+  "support": {
+    "issues": "https://github.com/kiosko-lcd/kiosko-plugin-photos/issues",
+    "docs": "https://github.com/kiosko-lcd/kiosko-plugin-photos#readme"
+  },
+  "resources": {
+    "memoryMb": 60,
+    "cpu": "low"
+  }
+}

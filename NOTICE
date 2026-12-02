@@ -1,0 +1,17 @@
+kiosko-plugin-photos
+Copyright (c) Loksly. MIT licence (see LICENSE).
+
+It talks to Immich (https://immich.app) over its HTTP API; it contains no
+code of Immich's. scripts/immich/docker-compose.yml is Immich's own release
+compose file (AGPL-3.0, https://github.com/immich-app/immich), trimmed to
+run its server for the tests.
+
+The demo's pictures (src/demo.ts) and the test pictures
+(src/fixtures/folder, scripts/make-test-pictures.ts) are drawn by this
+plugin's code. The answers in src/fixtures/immich were recorded from a
+throwaway Immich 3.4.2 holding only those demo pictures
+(scripts/capture-immich.ts); preview-demo-2.jpg is Immich's preview of one
+of them.
+
+The reading of where a picture is interesting (src/look.ts) is
+kiosko-plugin-art's, by the same author.
