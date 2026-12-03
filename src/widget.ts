@@ -13,6 +13,10 @@
  * begins (`intervalOf`), with the next slot's pictures already decoded in
  * the meantime, so the change is on time and the crossfade (a `data`
  * animation, the same moment on every screen) has the photo it comes from.
+ *
+ * On a touch screen (Kiosko 0.2.24 and later) a tap brings the next photo:
+ * the one that would come after what it showed, from the same deck, on
+ * that screen only, for a minute after the last tap (`TapView`).
  */
 import { defineWidget, t, type Box, type Graphics, type RenderContext } from '@kiosko/sdk';
 import { captionLines, captionOf } from './caption.ts';
@@ -54,6 +58,20 @@ export interface FrameData {
   shots: Shot[];
   prev: Shot[] | null;
   memory: boolean;
+  /** The size it was dealt and decoded for (device pixels): a tap's photos are dealt for the same. */
+  size?: { w: number; h: number };
+}
+
+/** What a tap chose: `skip` photos on from those of `slot`. */
+export interface TapView {
+  slot: number;
+  skip: number;
+}
+
+/** A tap's view, if `v` is one. */
+export function tapView(v: unknown): TapView | null {
+  const t = v as Partial<TapView> | null | undefined;
+  return t && Number.isInteger(t.slot) && Number.isInteger(t.skip) && t.skip! > 0 ? { slot: t.slot!, skip: t.skip! } : null;
 }
 
 export interface FrameOptions {
@@ -94,6 +112,19 @@ export function photosFor(lib: LibraryData, o: FrameOptions, slot: number, now: 
 
 /** The long edge to decode a photo at for a box of `w`×`h` holding `n` of them. */
 const pxFor = (p: Photo, w: number, h: number, n: number) => neededPx(p.w, p.h, w / (w >= h ? n : 1), h / (w >= h ? 1 : n));
+
+/** The shots of a tap's view: dealt like a slot's, for the size the data was. */
+export function viewShots(lib: LibraryData, o: FrameOptions, view: TapView, data: FrameData | undefined, now: number): { shots: Shot[]; memory: boolean } | null {
+  const size = data?.size ?? { w: FALLBACK.width * FALLBACK.zoom, h: FALLBACK.height * FALLBACK.zoom };
+  const chosen = photosFor(lib, o, view.slot + view.skip, now, size);
+  if (!chosen) return null;
+  const bg = data?.shots[0]?.bg ?? '#000';
+  const shots = chosen.photos.map((p) => {
+    const px = pxFor(p, size.w, size.h, chosen.photos.length);
+    return { key: pictureKey(lib, p, px), photo: p, px, bg };
+  });
+  return { shots, memory: chosen.memory };
+}
 
 /** What was shown last for a deck and size: the crossfade comes from it. */
 const lastShown = new Map<string, { slot: number; shots: Shot[] }>();
@@ -219,8 +250,10 @@ function render(g: Graphics, ctx: Ctx, memoriesOnly: boolean): void {
   if (lib.problem === 'unconfigured') return message(g, ctx, ctx.t(UNCONFIGURED), ctx.t(UNCONFIGURED_HOW));
   if (lib.problem) return message(g, ctx, ctx.t(NO_PHOTOS), lib.problem === 'empty' ? undefined : lib.problem);
   const o = { emphasis: memoriesOnly };
+  const view = tapView(ctx.view);
   if (!ctx.data && lib.demo) {
-    const chosen = photosFor(lib, ctx.options, slotOf(ctx.now, ctx.options.everyMs), ctx.now, ctx.box);
+    const slot = view ? view.slot + view.skip : slotOf(ctx.now, ctx.options.everyMs);
+    const chosen = photosFor(lib, ctx.options, slot, ctx.now, ctx.box);
     if (!chosen) return message(g, ctx, ctx.t(memoriesOnly ? NO_MEMORIES : NO_PHOTOS));
     const items = chosen.photos.map((p) => {
       const pic = demoPicture(ctx, p);
@@ -231,6 +264,9 @@ function render(g: Graphics, ctx: Ctx, memoriesOnly: boolean): void {
   const data = ctx.data;
   if (!data) return message(g, ctx, ctx.t(LOADING));
   if (!data.shots.length) return message(g, ctx, ctx.t(memoriesOnly ? NO_MEMORIES : NO_PHOTOS));
+  const tapped = view && viewShots(lib, ctx.options, view, data, ctx.now);
+  // A tap's photo: straight in, no crossfade (the finger asked for it).
+  if (tapped) return paintItems(g, ctx, itemsOf(ctx, lib, tapped.shots), tapped.memory, o);
   const a = ctx.anim;
   if (a?.plan.id === 'fade' && data.prev?.length && a.t < 1) {
     // From the photo before to this one: the new one comes up over the old.
@@ -406,7 +442,7 @@ function makeFrame(id: 'frame' | 'memories') {
       const prev = before && before.slot !== slot && before.slot === slot - 1 ? before.shots : null;
       if (!before || before.slot !== slot) lastShown.set(memo, { slot, shots });
       while (lastShown.size > 16) lastShown.delete(lastShown.keys().next().value!);
-      return { slot, deck, shots, prev: prev && o.transition === 'fade' ? prev : null, memory: chosen?.memory ?? false };
+      return { slot, deck, shots, prev: prev && o.transition === 'fade' ? prev : null, memory: chosen?.memory ?? false, size: { w, h } };
     },
     animationSync: true,
     animationCooldownMs: 2_000,
@@ -425,7 +461,30 @@ function makeFrame(id: 'frame' | 'memories') {
       return !!data && !data.shots.length;
     },
     // A photo whose picture this process is still decoding (just started, or a screen's own thread): painted again soon.
-    redraw: ({ data }) => (data && [...data.shots, ...(data.prev ?? [])].some((s) => !readyPicture(s.key)) ? { everyMs: 500 } : 'never'),
+    redraw: ({ data, view, sources, options, now }) => {
+      const v = tapView(view);
+      const lib = v ? (sources?.[SOURCE] as LibraryData | undefined) : undefined;
+      const tapped = v && lib && !lib.demo && !lib.problem && data ? viewShots(lib, optionsOf(options), v, data, now)?.shots ?? [] : [];
+      return data && [...data.shots, ...(data.prev ?? []), ...tapped].some((s) => !readyPicture(s.key)) ? { everyMs: 500 } : 'never';
+    },
+    // The next photo, on that screen; a minute after the last tap, back to the one of the hour.
+    async tap(ctx) {
+      const lib = ctx.sources[SOURCE] as LibraryData | undefined;
+      if (!lib || lib.problem) return { pass: true };
+      const o = optionsOf(ctx.options);
+      const data = ctx.data;
+      const slot = data?.slot ?? slotOf(ctx.now, o.everyMs);
+      const was = tapView(ctx.view);
+      const view: TapView = { slot, skip: was && was.slot === slot ? was.skip + 1 : 1 };
+      if (lib.demo) return photosFor(lib, o, slot + view.skip, ctx.now, ctx.box) ? { view } : { pass: true };
+      const next = viewShots(lib, o, view, data, ctx.now);
+      if (!next) return { pass: true };
+      // Decoded before it is painted where it can be (a few seconds at most), so it comes in whole.
+      const lctx = { canvas: ctx.canvas, cacheDir: ctx.cacheDir, dataDir: ctx.dataDir, signal: ctx.signal };
+      const loads = Promise.all(next.shots.map((s) => loadPicture(lctx, lib, s.photo, s.px))).catch(() => undefined);
+      await Promise.race([loads, new Promise((r) => setTimeout(r, 3_000).unref?.())]);
+      return { view };
+    },
     render(g, ctx) {
       const { box } = ctx;
       g.save();

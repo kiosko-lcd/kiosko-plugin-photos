@@ -37,7 +37,7 @@ export default definePlugin({
   languages: LANGUAGES,
   // The folder the user chooses, and the Immich they point it at (usually on their own network).
   permissions: { files: ['user'], network: ['user'] },
-  resources: { memoryMb: 60, cpu: 'low' },
+  resources: { memoryMb: 100, cpu: 'low' },
   widgets: [frame, memories],
   sources: [library],
   interludes: [show],

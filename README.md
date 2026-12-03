@@ -113,6 +113,8 @@ Time is cut into slots of *A new photo every* against the wall clock (every minu
 
 The photo changes with the data, right after each slot begins, and the next slot's photo is decoded in the meantime, so the change is on time; with *Change: Crossfade* it fades in for under a second (9 frames at 12 fps: USB panels pay for every frame), at the same moment on every screen.
 
+On a touch screen (a tablet or a phone as a browser screen, Kiosko 0.2.24 and later), **a tap brings the next photo**: the one that would come after what it showed, from the same deck, one more with each tap. It is that screen's alone (the other screens keep the photo of the hour), decoded before it is painted where it can be, and a minute after the last tap the screen goes back to the photo of the hour. With nothing to show (no folder chosen yet), the tap goes to the tile: the next widget of its stack, or the next page.
+
 ## Fitting photos to the tile
 
 - **One photo** fills the tile when the crop loses little (a 3:2 or 4:3 photo on a TV) or when the photo has the tile's shape (a landscape on a long panel shows its most interesting band, found as kiosko-plugin-art does: where the detail is). When the shapes fight (a portrait on a TV, a square on a bar) it is shown whole, over a blurred, darkened copy of itself.
