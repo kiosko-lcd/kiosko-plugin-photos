@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DEFAULT_WORKDAY } from '@kiosko/sdk';
-import { renderWidget, widgetState } from '@kiosko/sdk/testing';
+import { checkTaps, renderWidget, tapWidget, widgetState } from '@kiosko/sdk/testing';
 import { demoLibrary } from './demo.ts';
 import { show } from './interlude.ts';
 import { createBaseContext, themeById } from '@kiosko/sdk';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
-import { frame, memories } from './widget.ts';
+import { frame, memories, photosFor, viewShots, type FrameOptions } from './widget.ts';
+import { slotOf } from './pick.ts';
+import plugin from './index.ts';
 import type { Library } from './types.ts';
 
 const NOW = new Date(2026, 11, 2, 10, 42).getTime();
@@ -32,6 +34,34 @@ test('frame: before the photos, with no folder chosen, with none found', () => {
   assert.equal(widgetState(frame, 'empty', { sources: sources(lib({ problem: 'empty' })) }), true);
   assert.equal(widgetState(frame, 'empty', { sources: sources(lib({ problem: 'unconfigured' })) }), false, 'shown, to say how');
   assert.equal(widgetState(frame, 'empty', { sources: sources(demoLibrary(NOW)) }), false);
+});
+
+test('frame: a tap brings the next photo, one more each tap; the photo the next slot would show', async () => {
+  const size = { w: 640, h: 400 };
+  const o = { size, now: NOW, locale: 'es' };
+  const slot = slotOf(NOW, 60_000);
+  const first = await tapWidget(frame, { fx: 0.5, fy: 0.5 }, o);
+  assert.deepEqual(first, { view: { slot, skip: 1 } });
+  assert.deepEqual(await tapWidget(frame, { fx: 0.1, fy: 0.9 }, { ...o, view: first!.view }), { view: { slot, skip: 2 } });
+  // A view left from a slot before: from the one shown now.
+  assert.deepEqual(await tapWidget(frame, { fx: 0.5, fy: 0.5 }, { ...o, view: { slot: slot - 3, skip: 4 } }), { view: { slot, skip: 1 } });
+  // Painted with it: what comes a slot later, not what is there now.
+  const tapped = renderWidget(frame, { ...o, view: first!.view });
+  assert.deepEqual(tapped.texts, renderWidget(frame, { ...o, now: NOW + 60_000 }).texts);
+  assert.notDeepEqual(tapped.texts, renderWidget(frame, o).texts);
+  // Nothing to bring: the tap is the tile's.
+  assert.deepEqual(await tapWidget(frame, { fx: 0.5, fy: 0.5 }, { ...o, sources: sources(lib({ problem: 'unconfigured' })) }), { pass: true });
+  assert.deepEqual(await checkTaps(plugin), []);
+});
+
+test('frame: the photos of a tap are dealt like those of a slot, for the size the data was decoded for', () => {
+  const library = demoLibrary(NOW);
+  const opts: FrameOptions = { everyMs: 60_000, fit: 'auto', layout: 'auto', onThisDay: 'mix', showDate: true, showPlace: true, transition: 'fade' };
+  const size = { w: 1920, h: 462 };
+  const data = { slot: 7, deck: 'd', shots: [{ key: 'k', photo: library.photos[0]!, px: 1000, bg: '#123456' }], prev: null, memory: false, size };
+  const got = viewShots(library, opts, { slot: 7, skip: 2 }, data, NOW)!;
+  assert.deepEqual(got.shots.map((s) => s.photo), photosFor(library, opts, 9, NOW, size)!.photos);
+  assert.ok(got.shots.every((s) => s.bg === '#123456' && s.px > 0 && s.key.startsWith(`${s.photo.id}|`)));
 });
 
 test('memories: only photos of this day, with how long ago in big letters; nothing on other days', () => {

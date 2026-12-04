@@ -16,7 +16,7 @@ import { join } from 'node:path';
 import { matchFilter } from '@kiosko/sdk';
 import { MAX_PHOTOS, type Photo } from './types.ts';
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.1.1';
 const AGENT = `kiosko-plugin-photos/${VERSION} (+https://kioskolcd.dev)`;
 
 export type ImmichWhat = 'albums' | 'favourites' | 'random';

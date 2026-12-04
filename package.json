@@ -1,6 +1,6 @@
 {
   "name": "kiosko-plugin-photos",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Your photos on the panel, the tablet or the TV: a folder of this computer or your Immich, one photo at a time or several side by side on long panels, fitted to the tile's shape, with when and where it was taken. Photos from this day in other years first, if you like. Also a slideshow with a slow pan and zoom, full screen, as an interlude.",
   "type": "module",
   "license": "MIT",

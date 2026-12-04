@@ -9,7 +9,7 @@
     "zh-Hans": "相框",
     "zh-Hant": "相框"
   },
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": {
     "en": "Your photos on the panel, the tablet or the TV: a folder of this computer or your Immich (albums, favourites or all of them), one at a time or several side by side on long panels, fitted to the tile's shape, with when and where each was taken. Photos from this day in other years, now and then or on their own. And a slideshow with a slow zoom over the whole screen, as an interlude. Nothing is uploaded anywhere.",
     "es": "Tus fotos en el panel, la tableta o la tele: una carpeta de este ordenador o tu Immich (álbumes, favoritas o todas), de una en una o varias lado a lado en los paneles alargados, encajadas a la forma del hueco, con cuándo y dónde se hizo cada una. Fotos de este día en otros años, de vez en cuando o solas. Y un pase de fotos con zoom lento a pantalla completa, como interludio. No se sube nada a ningún sitio.",
@@ -889,7 +889,7 @@
     "docs": "https://github.com/kiosko-lcd/kiosko-plugin-photos#readme"
   },
   "resources": {
-    "memoryMb": 60,
+    "memoryMb": 100,
     "cpu": "low"
   }
 }
